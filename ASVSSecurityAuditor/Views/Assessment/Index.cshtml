@@ -1,0 +1,80 @@
+@model List<ASVSSecurityAuditor.Models.Entities.Assessment>
+@{ ViewData["Title"] = "Assessments"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>Security Assessments</h1>
+        <div class="breadcrumb">@ViewBag.TotalCount total assessments</div>
+    </div>
+    <a href="/Assessment/Create" class="btn-carbon btn-primary">+ New Assessment</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="carbon-tile" style="text-align:center;padding:80px">
+        <svg class="empty-state-icon" aria-hidden="true" style="display:block;margin:0 auto 16px"><use href="#ibm-task-complete"/></svg>
+        <h3 style="font-weight:300">No assessments yet</h3>
+        <p class="text-muted">Create your first ASVS security assessment to start auditing your application.</p>
+        <a href="/Assessment/Create" class="btn-carbon btn-primary mt-16">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-add"/></svg>Create First Assessment
+        </a>
+    </div>
+}
+else
+{
+    <div class="data-table-container">
+        <table class="cds--data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Organization</th>
+                    <th>Application</th>
+                    <th>ASVS Level</th>
+                    <th>Status</th>
+                    <th>Created By</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    var statusBadge = a.Status switch {
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.InProgress => "badge-info",
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.Completed => "badge-success",
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.Draft => "badge-neutral",
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.Archived => "badge-neutral",
+                        _ => "badge-neutral"
+                    };
+                    <tr>
+                        <td>
+                            <a href="/Assessment/Conduct/@a.Id" style="color:#78a9ff;text-decoration:none;font-weight:400">
+                                @a.Name
+                            </a>
+                        </td>
+                        <td class="text-muted">@(a.OrganizationName ?? "—")</td>
+                        <td class="text-muted">@(a.ApplicationName ?? "—")</td>
+                        <td><span class="badge badge-info">Level @a.TargetAsvsLevel</span></td>
+                        <td><span class="badge @statusBadge">@a.Status</span></td>
+                        <td class="text-small">@(a.CreatedBy?.FullName ?? a.CreatedBy?.Email ?? "—")</td>
+                        <td class="text-small text-muted text-mono">@a.CreatedAt.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <a href="/Assessment/Conduct/@a.Id" class="btn-carbon btn-ghost btn-sm">Audit</a>
+                            <a href="/Assessment/Report/@a.Id" class="btn-carbon btn-ghost btn-sm">Report</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if ((int)ViewBag.TotalPages > 1)
+    {
+        <div class="pagination mt-16">
+            @for (var i = 1; i <= (int)ViewBag.TotalPages; i++)
+            {
+                <a class="page-btn @(i == (int)ViewBag.CurrentPage ? "active" : "")" href="?page=@i">@i</a>
+            }
+        </div>
+    }
+}

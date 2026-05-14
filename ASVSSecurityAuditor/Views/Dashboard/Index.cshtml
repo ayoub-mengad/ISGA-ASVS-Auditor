@@ -1,0 +1,187 @@
+@model ASVSSecurityAuditor.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var statusJson = System.Text.Json.JsonSerializer.Serialize(Model.StatusDistribution);
+    var chapterJson = System.Text.Json.JsonSerializer.Serialize(Model.ChapterComplianceData);
+}
+
+<div class="page-header flex-between">
+    <div>
+        <h1>Security Dashboard</h1>
+        <div class="breadcrumb">Overview — ASVS Security Auditor</div>
+    </div>
+    <div class="flex gap-8">
+        <a href="/Assessment/Create" class="btn-carbon btn-primary">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-add"/></svg>New Assessment
+        </a>
+        <a href="/Checklist" class="btn-carbon btn-secondary">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-list"/></svg>Checklist
+        </a>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">ASVS Requirements</div>
+        <div class="kpi-value">@Model.TotalRequirements.ToString("N0")</div>
+        <div class="kpi-unit">@Model.TotalChapters chapters</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total Assessments</div>
+        <div class="kpi-value">@Model.TotalAssessments.ToString("N0")</div>
+        <div class="kpi-unit">@Model.ActiveAssessments active</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Avg Compliance Rate</div>
+        <div class="kpi-value">@Model.AverageComplianceRate.ToString("F0")<span class="kpi-unit">%</span></div>
+        <div class="kpi-delta @(Model.AverageComplianceRate >= 70 ? "" : "negative")">
+            @(Model.AverageComplianceRate >= 70 ? "▲ On target" : "▼ Needs improvement")
+        </div>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="kpi-card">
+            <div class="kpi-label">CSV Imports</div>
+            <div class="kpi-value">@Model.TotalImports.ToString("N0")</div>
+            <div class="kpi-unit">data files processed</div>
+        </div>
+    }
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2 mb-24">
+    <div class="chart-container">
+        <div class="chart-title">Compliance Status Distribution</div>
+        @if (Model.StatusDistribution.Sum(d => d.Value) > 0)
+        {
+            <div style="height:220px; position:relative">
+                <canvas id="statusDonut" data-chart-data="@statusJson"></canvas>
+            </div>
+        }
+        else
+        {
+            <div style="padding:40px; text-align:center; color:var(--cds-text-secondary)">
+                No assessment data yet. <a href="/Assessment/Create" style="color:#78a9ff">Start an assessment →</a>
+            </div>
+        }
+    </div>
+    <div class="chart-container">
+        <div class="chart-title">Requirements per Chapter</div>
+        @if (Model.ChapterComplianceData.Any())
+        {
+            <div style="height:220px; position:relative">
+                <canvas id="chapterBar" data-chart-data="@chapterJson"></canvas>
+            </div>
+        }
+        else
+        {
+            <div style="padding:40px; text-align:center; color:var(--cds-text-secondary)">
+                No ASVS data imported. <a href="/Admin/Import" style="color:#78a9ff">Import CSV →</a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Recent Assessments -->
+<div class="data-table-container mb-24">
+    <div class="data-table-toolbar">
+        <h2>Recent Assessments</h2>
+        <a href="/Assessment" class="btn-carbon btn-ghost btn-sm">View all →</a>
+    </div>
+    @if (Model.RecentAssessments.Any())
+    {
+        <table class="cds--data-table">
+            <thead>
+                <tr>
+                    <th>Assessment Name</th>
+                    <th>Organization</th>
+                    <th>Status</th>
+                    <th>Security Score</th>
+                    <th>Compliance</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.RecentAssessments)
+                {
+                    var scoreClass = a.SecurityScore >= 80 ? "risk-low" : a.SecurityScore >= 60 ? "risk-medium" : "risk-high";
+                    var statusBadge = a.Status switch {
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.InProgress => "badge-info",
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.Completed => "badge-success",
+                        ASVSSecurityAuditor.Models.Entities.AssessmentStatus.Draft => "badge-neutral",
+                        _ => "badge-neutral"
+                    };
+                    <tr>
+                        <td><a href="/Assessment/Conduct/@a.Id" style="color:#78a9ff; text-decoration:none">@a.Name</a></td>
+                        <td class="text-muted">@(a.OrganizationName ?? "—")</td>
+                        <td><span class="badge @statusBadge">@a.Status</span></td>
+                        <td class="@scoreClass text-mono">@a.SecurityScore/100</td>
+                        <td>
+                            <div class="flex-center gap-8">
+                                <div class="progress-bar-container" style="width:80px">
+                                    <div class="progress-bar @(a.ComplianceRate >= 80 ? "success" : a.ComplianceRate >= 60 ? "warning" : "danger")"
+                                         style="width:@a.ComplianceRate.ToString("F0")%"></div>
+                                </div>
+                                <span class="text-small">@a.ComplianceRate.ToString("F0")%</span>
+                            </div>
+                        </td>
+                        <td class="text-muted text-small">@a.CreatedAt.ToString("MMM dd, yyyy")</td>
+                        <td>
+                            <a href="/Assessment/Conduct/@a.Id" class="btn-carbon btn-ghost btn-sm">Continue</a>
+                            <a href="/Assessment/Report/@a.Id" class="btn-carbon btn-ghost btn-sm">Report</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div style="padding:48px; text-align:center; color:var(--cds-text-secondary)">
+            <svg class="empty-state-icon" aria-hidden="true"><use href="#ibm-task-complete"/></svg>
+            <p>No assessments yet. Start your first security assessment.</p>
+            <a href="/Assessment/Create" class="btn-carbon btn-primary mt-16">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-add"/></svg>Create Assessment
+            </a>
+        </div>
+    }
+</div>
+
+<!-- Recent Activity (Admin only) -->
+@if (Model.RecentActivity.Any())
+{
+    <div class="data-table-container">
+        <div class="data-table-toolbar">
+            <h2>Recent Activity</h2>
+            @if (User.IsInRole("Admin"))
+            {
+                <a href="/Admin/AuditLogs" class="btn-carbon btn-ghost btn-sm">View all →</a>
+            }
+        </div>
+        <table class="cds--data-table">
+            <thead>
+                <tr><th>Time</th><th>Action</th><th>Entity</th><th>Details</th><th>User</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.RecentActivity)
+                {
+                    var actionBadge = log.Action switch {
+                        ASVSSecurityAuditor.Models.Entities.AuditAction.Create => "badge-success",
+                        ASVSSecurityAuditor.Models.Entities.AuditAction.Delete => "badge-danger",
+                        ASVSSecurityAuditor.Models.Entities.AuditAction.Import => "badge-info",
+                        _ => "badge-neutral"
+                    };
+                    <tr>
+                        <td class="text-muted text-small text-mono">@log.CreatedAt.ToString("HH:mm:ss")</td>
+                        <td><span class="badge @actionBadge">@log.Action</span></td>
+                        <td class="text-small">@log.EntityType</td>
+                        <td class="text-muted text-small">@(log.Details?.Length > 60 ? log.Details[..60] + "…" : log.Details)</td>
+                        <td class="text-small">@(log.User?.Email?.Split('@')[0] ?? "System")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

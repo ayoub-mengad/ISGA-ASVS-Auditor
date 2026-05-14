@@ -1,0 +1,97 @@
+@model ASVSSecurityAuditor.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="g100">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — ASVS Security Auditor</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+@await Html.PartialAsync("_CarbonIcons")
+<div class="login-page" style="align-items:flex-start;padding:32px 0">
+    <div class="login-container" style="max-width:520px">
+        <div class="login-logo">
+            <div class="login-logo-text">
+                <span style="color:#78a9ff; font-weight:600">ISGA |</span> ASVS Auditor
+            </div>
+        </div>
+
+        <h2 class="login-title">Create account</h2>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="cds--toast-notification cds--toast-notification--error" style="position:static;margin-bottom:16px;animation:none">
+                <div class="cds--toast-notification__details">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <p class="cds--toast-notification__subtitle">@error.ErrorMessage</p>
+                    }
+                </div>
+            </div>
+        }
+
+        <form asp-controller="Account" asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label" asp-for="FirstName">First Name</label>
+                    <input class="form-control" asp-for="FirstName" placeholder="John" />
+                    <span asp-validation-for="FirstName" class="field-validation-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="LastName">Last Name</label>
+                    <input class="form-control" asp-for="LastName" placeholder="Doe" />
+                    <span asp-validation-for="LastName" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Email">Email address</label>
+                <input class="form-control" asp-for="Email" type="email" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label" asp-for="Organization">Organization</label>
+                    <input class="form-control" asp-for="Organization" placeholder="Acme Corp" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label" asp-for="JobTitle">Job Title</label>
+                    <input class="form-control" asp-for="JobTitle" placeholder="Security Engineer" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Password">Password</label>
+                <input class="form-control" asp-for="Password" type="password" placeholder="Minimum 8 characters" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="ConfirmPassword">Confirm Password</label>
+                <input class="form-control" asp-for="ConfirmPassword" type="password" placeholder="Repeat password" />
+                <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
+            </div>
+
+            <button type="submit" class="btn-carbon btn-primary" style="width:100%;justify-content:center;padding:14px">
+                Create account
+                <svg class="ibm-icon" aria-hidden="true" style="margin-left:8px;margin-right:0"><use href="#ibm-arrow-right"/></svg>
+            </button>
+        </form>
+
+        <div style="margin-top:20px;text-align:center;font-size:13px;color:var(--cds-text-secondary)">
+            Already have an account? <a href="/Account/Login" style="color:#78a9ff">Sign in</a>
+        </div>
+    </div>
+</div>
+<script src="~/js/app.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+@model ASVSSecurityAuditor.Models.ViewModels.RequirementDetailViewModel
+@{ ViewData["Title"] = Model.Requirement.RequirementId; }
+
+<div class="page-header">
+    <h1>@Model.Requirement.RequirementId</h1>
+    <div class="breadcrumb"><a href="/Dashboard">Dashboard</a> / <a href="/Checklist">Checklist</a> / @Model.Requirement.RequirementId</div>
+</div>
+
+<div class="grid-2" style="gap:24px">
+    <div>
+        <div class="carbon-tile">
+            <div class="flex-between mb-16">
+                <div>
+                    <span class="badge @(Model.Requirement.AsvsLevel == 1 ? "badge-info" : Model.Requirement.AsvsLevel == 2 ? "badge-warning" : "badge-danger")">
+                        Level @Model.Requirement.AsvsLevel
+                    </span>
+                    <span class="badge badge-blue" style="margin-left:6px">@Model.Requirement.Chapter?.ChapterNumber</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Requirement.CweId))
+                {
+                    <span class="text-mono text-small text-muted">CWE-@Model.Requirement.CweId</span>
+                }
+            </div>
+
+            <h3 style="font-size:18px;font-weight:400;margin-bottom:16px">@Model.Requirement.Name</h3>
+            <p style="font-size:14px;line-height:1.7;color:var(--cds-text-primary)">@Model.Requirement.Description</p>
+
+            @if (!string.IsNullOrEmpty(Model.Requirement.NistId))
+            {
+                <div class="mt-16">
+                    <div class="form-label">NIST Reference</div>
+                    <span class="text-mono text-small">@Model.Requirement.NistId</span>
+                </div>
+            }
+
+            <div class="mt-16">
+                <div class="form-label">Applicable Levels</div>
+                <div class="flex gap-8">
+                    @if (!string.IsNullOrEmpty(Model.Requirement.L1))
+                    { <span class="badge badge-success">L1 Required</span> }
+                    @if (!string.IsNullOrEmpty(Model.Requirement.L2))
+                    { <span class="badge badge-warning">L2 Required</span> }
+                    @if (!string.IsNullOrEmpty(Model.Requirement.L3))
+                    { <span class="badge badge-danger">L3 Required</span> }
+                </div>
+            </div>
+        </div>
+
+        <div class="carbon-tile mt-16">
+            <h3>Chapter Context</h3>
+            <div>
+                <div class="form-label">Chapter</div>
+                <div>@Model.Requirement.Chapter?.ChapterNumber: @Model.Requirement.Chapter?.Name</div>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <!-- AI Assistant -->
+        <div class="carbon-tile" style="border-color:#0f62fe">
+            <div class="flex-between mb-12">
+                <h3 style="color:#78a9ff;display:flex;align-items:center;gap:8px">
+                    <svg class="ibm-icon-20" aria-hidden="true" style="fill:#78a9ff"><use href="#ibm-bot"/></svg>
+                    AI Security Assistant
+                </h3>
+            </div>
+
+            <div class="flex gap-8 mb-12">
+                <button class="btn-carbon btn-primary btn-sm"
+                        data-ai-explain="@Model.Requirement.RequirementId">
+                    <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-chat"/></svg>Explain Requirement
+                </button>
+                <button class="btn-carbon btn-secondary btn-sm"
+                        id="get-remediation" data-req-id="@Model.Requirement.RequirementId">
+                    <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-information"/></svg>Remediation Guide
+                </button>
+            </div>
+
+            <div class="ai-panel d-none" data-ai-panel="@Model.Requirement.RequirementId">
+                <div class="ai-loading">Loading AI response...</div>
+            </div>
+
+            <div id="remediation-panel" class="ai-panel d-none">
+                <div class="ai-loading">Loading remediation guidance...</div>
+            </div>
+
+            <hr style="border-color:#393939;margin:16px 0">
+
+            <div class="form-label">Ask a question about this requirement</div>
+            <div class="flex gap-8">
+                <input type="text" class="form-control" id="ai-chat-input"
+                       placeholder="e.g., How do I implement this in ASP.NET Core?" style="flex:1" />
+                <button class="btn-carbon btn-primary btn-sm" id="ai-chat-submit"
+                        data-context-req-id="@Model.Requirement.RequirementId">
+                    Ask
+                </button>
+            </div>
+            <div id="ai-chat-output" class="mt-8"></div>
+        </div>
+
+        <div class="carbon-tile mt-16">
+            <h3>Start Assessment</h3>
+            <p class="text-muted text-small">Evaluate this requirement as part of a security assessment.</p>
+            <a href="/Assessment/Create" class="btn-carbon btn-primary">Create New Assessment</a>
+            <a href="/Assessment" class="btn-carbon btn-secondary" style="margin-left:8px">View Assessments</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('get-remediation')?.addEventListener('click', async function () {
+    const reqId = this.dataset.reqId;
+    const panel = document.getElementById('remediation-panel');
+    panel.classList.remove('d-none');
+    panel.innerHTML = '<div class="ai-loading"><svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-bot"/></svg> Generating remediation guidance...</div>';
+
+    try {
+        const response = await fetch('/Checklist/GetRemediation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
+            body: JSON.stringify({ requirementId: reqId })
+        });
+        const data = await response.json();
+        panel.innerHTML = `<div class="ai-response">${escapeHtml(data.guidance)}</div>`;
+    } catch {
+        panel.innerHTML = '<div style="color:#fa4d56">Failed to load remediation guidance.</div>';
+    }
+});
+</script>
+}

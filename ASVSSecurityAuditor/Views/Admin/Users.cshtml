@@ -1,0 +1,93 @@
+@model ASVSSecurityAuditor.Models.ViewModels.UserManagementViewModel
+@{ ViewData["Title"] = "User Management"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>User Management</h1>
+        <div class="breadcrumb"><a href="/Admin">Admin</a> / Users — @Model.TotalCount users</div>
+    </div>
+</div>
+
+<div class="data-table-container">
+    <table class="cds--data-table">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Organization</th>
+                <th>Roles</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                <tr id="user-row-@user.Id">
+                    <td>
+                        <div style="font-size:14px">@user.FullName</div>
+                    </td>
+                    <td class="text-small">@user.Email</td>
+                    <td class="text-small text-muted">@(user.Organization ?? "—")</td>
+                    <td>
+                        @foreach (var role in user.Roles)
+                        {
+                            <span class="badge badge-info" style="margin-right:4px;margin-bottom:2px">@role</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @(user.IsActive ? "badge-success" : "badge-neutral")">
+                            @(user.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </td>
+                    <td class="text-small text-muted text-mono">@user.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <button type="button" class="btn-carbon btn-ghost btn-sm toggle-user-btn"
+                                data-id="@user.Id">
+                            @(user.IsActive ? "Deactivate" : "Activate")
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <div class="pagination mt-16">
+        @for (var i = 1; i <= Model.TotalPages; i++)
+        {
+            <a class="page-btn @(i == Model.CurrentPage ? "active" : "")" href="?page=@i">@i</a>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+document.querySelectorAll('.toggle-user-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const id = this.dataset.id;
+        const token = getCsrfToken();
+        const resp = await fetch('/Admin/ToggleUserStatus', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+            body: `id=${encodeURIComponent(id)}&__RequestVerificationToken=${encodeURIComponent(token)}`
+        });
+        const data = await resp.json();
+        const row = document.getElementById(`user-row-${id}`);
+        const badge = row.querySelector('.badge');
+        if (data.isActive) {
+            badge.className = 'badge badge-success';
+            badge.textContent = 'Active';
+            this.textContent = 'Deactivate';
+        } else {
+            badge.className = 'badge badge-neutral';
+            badge.textContent = 'Inactive';
+            this.textContent = 'Activate';
+        }
+    });
+});
+</script>
+}

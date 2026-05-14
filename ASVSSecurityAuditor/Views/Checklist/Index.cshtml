@@ -1,0 +1,135 @@
+@model ASVSSecurityAuditor.Models.ViewModels.ChecklistViewModel
+@{ ViewData["Title"] = "ASVS Checklist"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>OWASP ASVS Checklist</h1>
+        <div class="breadcrumb">@Model.TotalCount requirements across @Model.Chapters.Count chapters</div>
+    </div>
+    <div class="flex gap-8">
+        <a href="/Report/ExportChecklistPdf" class="btn-carbon btn-secondary">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-document-pdf"/></svg>Export PDF
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a href="/Admin/Import" class="btn-carbon btn-primary">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-upload"/></svg>Import File
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<form method="get" action="/Checklist" class="data-table-container mb-16" style="padding:16px">
+    <div class="flex gap-12 flex-wrap">
+        <input name="search" class="form-control" style="flex:1;min-width:200px;max-width:360px"
+               placeholder="Search requirements..." value="@Model.SearchTerm" data-search-input />
+        <select name="chapterId" class="form-control" style="width:220px">
+            <option value="">All Chapters</option>
+            @foreach (var ch in Model.Chapters)
+            {
+                <option value="@ch.Id" selected="@(Model.SelectedChapterId == ch.Id)">
+                    @ch.ChapterNumber: @ch.Name
+                </option>
+            }
+        </select>
+        <select name="level" class="form-control" style="width:140px">
+            <option value="">All Levels</option>
+            <option value="1" selected="@(Model.SelectedLevel == 1)">Level 1</option>
+            <option value="2" selected="@(Model.SelectedLevel == 2)">Level 2</option>
+            <option value="3" selected="@(Model.SelectedLevel == 3)">Level 3</option>
+        </select>
+        <button type="submit" class="btn-carbon btn-primary">Filter</button>
+        @if (!string.IsNullOrEmpty(Model.SearchTerm) || Model.SelectedChapterId.HasValue || Model.SelectedLevel.HasValue)
+        {
+            <a href="/Checklist" class="btn-carbon btn-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+<!-- Chapter quick-nav pills -->
+@if (!Model.Chapters.Any(c => c.Requirements.Any()))
+{
+    <div class="carbon-tile" style="text-align:center;padding:60px">
+        <svg class="empty-state-icon" aria-hidden="true" style="display:block;margin:0 auto 16px"><use href="#ibm-folder"/></svg>
+        <h3 style="font-weight:300">No ASVS requirements loaded</h3>
+        <p class="text-muted">Import the OWASP ASVS CSV file to populate the checklist.</p>
+        @if (User.IsInRole("Admin"))
+        {
+            <a href="/Admin/Import" class="btn-carbon btn-primary mt-16">Import ASVS CSV</a>
+        }
+    </div>
+}
+else
+{
+    <!-- Requirements Table -->
+    <div class="data-table-container">
+        <div class="data-table-toolbar">
+            <h2>Requirements
+                @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                {
+                    <span class="text-muted" style="font-weight:300"> — filtered by "@Model.SearchTerm"</span>
+                }
+            </h2>
+            <span class="text-muted text-small">Showing @((Model.CurrentPage - 1) * 20 + 1)–@Math.Min(Model.CurrentPage * 20, Model.TotalCount) of @Model.TotalCount</span>
+        </div>
+        <table class="cds--data-table">
+            <thead>
+                <tr>
+                    <th style="width:110px">Req ID</th>
+                    <th>Description</th>
+                    <th style="width:80px">Level</th>
+                    <th style="width:80px">CWE</th>
+                    <th style="width:120px">Chapter</th>
+                    <th style="width:100px">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var req in Model.Requirements)
+                {
+                    <tr>
+                        <td>
+                            <span class="text-mono" style="color:#78a9ff;font-size:12px">@req.RequirementId</span>
+                        </td>
+                        <td style="max-width:500px">
+                            <div style="font-size:13px;line-height:1.5">@req.Description</div>
+                        </td>
+                        <td>
+                            <span class="badge @(req.AsvsLevel == 1 ? "badge-info" : req.AsvsLevel == 2 ? "badge-warning" : "badge-danger")">L@req.AsvsLevel</span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(req.CweId))
+                            {
+                                <span class="text-small text-mono text-muted">@req.CweId</span>
+                            }
+                        </td>
+                        <td class="text-small text-muted">@req.Chapter?.ChapterNumber</td>
+                        <td>
+                            <a href="/Checklist/Detail/@req.RequirementId" class="btn-carbon btn-ghost btn-sm">Details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pagination mt-16">
+            @if (Model.CurrentPage > 1)
+            {
+                <a class="page-btn" href="?page=@(Model.CurrentPage-1)&search=@Model.SearchTerm&chapterId=@Model.SelectedChapterId&level=@Model.SelectedLevel">‹ Prev</a>
+            }
+            @for (var i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+            {
+                <a class="page-btn @(i == Model.CurrentPage ? "active" : "")"
+                   href="?page=@i&search=@Model.SearchTerm&chapterId=@Model.SelectedChapterId&level=@Model.SelectedLevel">@i</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a class="page-btn" href="?page=@(Model.CurrentPage+1)&search=@Model.SearchTerm&chapterId=@Model.SelectedChapterId&level=@Model.SelectedLevel">Next ›</a>
+            }
+        </div>
+    }
+}

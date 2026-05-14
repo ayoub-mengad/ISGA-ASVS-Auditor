@@ -1,0 +1,127 @@
+@model List<ASVSSecurityAuditor.Models.Entities.AsvsRequirement>
+@{ ViewData["Title"] = "Manage Requirements"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>ASVS Requirements</h1>
+        <div class="breadcrumb">
+            <a href="/Admin">Admin</a> / Requirements — @ViewBag.TotalCount total
+        </div>
+    </div>
+    <a href="/Admin/Import" class="btn-carbon btn-primary">
+        <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-upload"/></svg>Import File
+    </a>
+</div>
+
+<!-- Filters -->
+<form method="get" action="/Admin/Requirements" class="carbon-tile mb-16" style="padding:12px">
+    <div class="flex gap-12 flex-wrap">
+        <input name="search" class="form-control" style="flex:1;min-width:200px"
+               value="@ViewBag.Search" placeholder="Search requirements..." data-search-input />
+        <select name="chapterId" class="form-control" style="width:200px">
+            <option value="">All Chapters</option>
+            @foreach (var ch in (List<ASVSSecurityAuditor.Models.Entities.AsvsChapter>)ViewBag.Chapters)
+            {
+                <option value="@ch.Id" selected="@(ViewBag.SelectedChapterId == ch.Id)">
+                    @ch.ChapterNumber: @ch.Name
+                </option>
+            }
+        </select>
+        <button type="submit" class="btn-carbon btn-primary">Filter</button>
+        <a href="/Admin/Requirements" class="btn-carbon btn-secondary">Clear</a>
+    </div>
+</form>
+
+<div class="data-table-container">
+    <div class="data-table-toolbar">
+        <h2>Requirements</h2>
+        <span class="text-small text-muted">
+            Page @ViewBag.CurrentPage of @ViewBag.TotalPages (@ViewBag.TotalCount records)
+        </span>
+    </div>
+    <table class="cds--data-table">
+        <thead>
+            <tr>
+                <th>Req ID</th>
+                <th>Chapter</th>
+                <th>Description</th>
+                <th>Level</th>
+                <th>CWE</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var req in Model)
+            {
+                <tr id="req-row-@req.Id">
+                    <td class="text-mono" style="font-size:12px;color:#78a9ff">@req.RequirementId</td>
+                    <td class="text-small text-muted">@req.Chapter?.ChapterNumber</td>
+                    <td style="max-width:400px">
+                        <div style="font-size:13px">
+                            @(req.Description.Length > 100 ? req.Description[..100] + "…" : req.Description)
+                        </div>
+                    </td>
+                    <td><span class="badge @(req.AsvsLevel == 1 ? "badge-info" : req.AsvsLevel == 2 ? "badge-warning" : "badge-danger")">L@req.AsvsLevel</span></td>
+                    <td class="text-small text-muted text-mono">@(req.CweId ?? "—")</td>
+                    <td>
+                        <span class="badge @(req.IsActive ? "badge-success" : "badge-neutral")">
+                            @(req.IsActive ? "Active" : "Disabled")
+                        </span>
+                    </td>
+                    <td>
+                        <button type="button" class="btn-carbon btn-ghost btn-sm toggle-btn"
+                                data-id="@req.Id" data-active="@req.IsActive.ToString().ToLower()">
+                            @(req.IsActive ? "Disable" : "Enable")
+                        </button>
+                        <a href="/Checklist/Detail/@req.RequirementId" class="btn-carbon btn-ghost btn-sm">View</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+@if ((int)ViewBag.TotalPages > 1)
+{
+    <div class="pagination mt-16">
+        @for (var i = Math.Max(1, (int)ViewBag.CurrentPage - 2); i <= Math.Min((int)ViewBag.TotalPages, (int)ViewBag.CurrentPage + 2); i++)
+        {
+            <a class="page-btn @(i == (int)ViewBag.CurrentPage ? "active" : "")"
+               href="?page=@i&search=@ViewBag.Search&chapterId=@ViewBag.SelectedChapterId">@i</a>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const id = this.dataset.id;
+        const token = getCsrfToken();
+        try {
+            const response = await fetch('/Admin/ToggleRequirement', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token },
+                body: `id=${id}&__RequestVerificationToken=${encodeURIComponent(token)}`
+            });
+            const data = await response.json();
+            const row = document.getElementById(`req-row-${id}`);
+            const statusSpan = row.querySelector('.badge');
+            if (data.isActive) {
+                statusSpan.className = 'badge badge-success';
+                statusSpan.textContent = 'Active';
+                this.textContent = 'Disable';
+            } else {
+                statusSpan.className = 'badge badge-neutral';
+                statusSpan.textContent = 'Disabled';
+                this.textContent = 'Enable';
+            }
+        } catch (e) {
+            showToast('Failed to toggle requirement status', 'error');
+        }
+    });
+});
+</script>
+}

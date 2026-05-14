@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="g100">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="ASVS Security Auditor - Enterprise Application Security Verification" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")ASVS Security Auditor</title>
+
+    <!-- Carbon Design System CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/@@carbon/styles@@1/css/styles.css" />
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="app-body" id="app-body">
+
+    @* Carbon SVG Icon Sprite — rendered once, hidden *@
+    @await Html.PartialAsync("_CarbonIcons")
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Carbon Shell Header -->
+        <header class="cds--header" role="banner" aria-label="ASVS Security Auditor">
+            <a class="cds--header__name" href="/Dashboard">
+                <span class="cds--header__name--prefix">ISGA |</span>&nbsp;ASVS Auditor
+            </a>
+
+            <nav class="cds--header__nav" aria-label="Main">
+                <ul class="cds--header__menu-bar" role="menubar">
+                    <li role="none">
+                        <a class="cds--header__menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "cds--header__menu-item--current" : "")"
+                           href="/Dashboard" role="menuitem">
+                            <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-dashboard"/></svg>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a class="cds--header__menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Checklist" ? "cds--header__menu-item--current" : "")"
+                           href="/Checklist" role="menuitem">
+                            <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-list"/></svg>
+                            ASVS Checklist
+                        </a>
+                    </li>
+                    <li role="none">
+                        <a class="cds--header__menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Assessment" ? "cds--header__menu-item--current" : "")"
+                           href="/Assessment" role="menuitem">
+                            <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-task-complete"/></svg>
+                            Assessments
+                        </a>
+                    </li>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li role="none">
+                            <a class="cds--header__menu-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "cds--header__menu-item--current" : "")"
+                               href="/Admin" role="menuitem">
+                                <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-settings"/></svg>
+                                Admin
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="cds--header__global">
+                <button class="cds--header__action" id="theme-toggle" title="Toggle theme" aria-label="Toggle dark/light mode">
+                    <svg class="ibm-icon ibm-icon-20" id="theme-icon" aria-hidden="true"><use href="#ibm-sun"/></svg>
+                </button>
+                <div class="user-menu-wrapper">
+                    <button class="cds--header__action user-menu-btn" aria-label="User account menu" aria-expanded="false" aria-haspopup="true">
+                        <svg class="ibm-icon ibm-icon-20" aria-hidden="true"><use href="#ibm-user"/></svg>
+                        <span class="user-display-name">&nbsp;@User.Identity?.Name?.Split('@')[0]</span>
+                    </button>
+                    <div class="user-dropdown" role="menu" aria-label="User menu" hidden>
+                        <div class="user-dropdown-header">
+                            <span class="user-email">@User.Identity?.Name</span>
+                        </div>
+                        <a class="user-dropdown-item" href="/Account/Profile" role="menuitem">
+                            <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-user"/></svg>
+                            Profile
+                        </a>
+                        <form method="post" action="/Account/Logout" class="logout-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="user-dropdown-item user-dropdown-logout" role="menuitem">
+                                <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-logout"/></svg>
+                                Sign out
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-main-content">
+            @if (TempData["Success"] != null)
+            {
+                <div class="cds--toast-notification cds--toast-notification--success auto-dismiss" role="alert" aria-live="polite">
+                    <div class="cds--toast-notification__details">
+                        <h3 class="cds--toast-notification__title">Success</h3>
+                        <p class="cds--toast-notification__subtitle">@TempData["Success"]</p>
+                    </div>
+                    <button class="cds--toast-notification__close-button" aria-label="Dismiss notification">
+                        <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-close"/></svg>
+                    </button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="cds--toast-notification cds--toast-notification--error auto-dismiss" role="alert" aria-live="assertive">
+                    <div class="cds--toast-notification__details">
+                        <h3 class="cds--toast-notification__title">Error</h3>
+                        <p class="cds--toast-notification__subtitle">@TempData["Error"]</p>
+                    </div>
+                    <button class="cds--toast-notification__close-button" aria-label="Dismiss notification">
+                        <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-close"/></svg>
+                    </button>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    }
+    else
+    {
+        @RenderBody()
+    }
+
+    <script src="~/js/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

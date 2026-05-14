@@ -1,0 +1,82 @@
+# ── Claude / AI tools ─────────────────────────────────────────────
+.claude/
+*.claude
+
+# ── .NET Build outputs ─────────────────────────────────────────────
+bin/
+obj/
+out/
+publish/
+
+# ── .NET User-specific files ───────────────────────────────────────
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+.vs/
+
+# ── ASP.NET Scaffolding ────────────────────────────────────────────
+ScaffoldingReadMe.txt
+
+# ── NuGet ──────────────────────────────────────────────────────────
+*.nupkg
+*.snupkg
+**/[Pp]ackages/
+!**/[Pp]ackages/build/
+*.nuspec
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ── SQLite dev database ────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+
+# ── Logs ───────────────────────────────────────────────────────────
+logs/
+*.log
+*.log.*
+
+# ── Secrets & environment ─────────────────────────────────────────
+appsettings.Production.json
+appsettings.Local.json
+**/secrets.json
+**/*.pfx
+**/*.p12
+.env
+.env.*
+
+# ── Rider / JetBrains ─────────────────────────────────────────────
+.idea/
+*.sln.iml
+
+# ── VSCode ────────────────────────────────────────────────────────
+.vscode/
+!.vscode/extensions.json
+
+# ── macOS ─────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Windows ───────────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ── Data Protection keys (runtime-generated) ─────────────────────
+**/DataProtection-Keys/
+
+# ── Published output ──────────────────────────────────────────────
+**/wwwroot/lib/
+!**/wwwroot/lib/.gitkeep
+
+# ── Test results ──────────────────────────────────────────────────
+TestResults/
+*.trx
+*.coverage

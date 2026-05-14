@@ -1,0 +1,80 @@
+@model ASVSSecurityAuditor.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en" data-theme="g100">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In — ASVS Security Auditor</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+@await Html.PartialAsync("_CarbonIcons")
+<div class="login-page">
+    <div class="login-container">
+        <div class="login-logo">
+            <div class="login-logo-text">
+                <span style="color:#78a9ff; font-weight:600">ISGA |</span> ASVS Auditor
+            </div>
+            <div class="login-logo-sub">Enterprise Security Verification Platform</div>
+        </div>
+
+        <h2 class="login-title">Sign in</h2>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="cds--toast-notification cds--toast-notification--error" style="position:static;margin-bottom:16px;animation:none">
+                <div class="cds--toast-notification__details">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <p class="cds--toast-notification__subtitle">@error.ErrorMessage</p>
+                    }
+                </div>
+            </div>
+        }
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Email">Email address</label>
+                <input class="form-control" asp-for="Email" type="email" placeholder="you@example.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" asp-for="Password">Password</label>
+                <input class="form-control" asp-for="Password" type="password" placeholder="••••••••" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group" style="display:flex;align-items:center;gap:8px">
+                <input type="checkbox" asp-for="RememberMe" id="remember" />
+                <label for="remember" style="font-size:13px;color:var(--cds-text-secondary);cursor:pointer">
+                    Keep me signed in
+                </label>
+            </div>
+
+            <button type="submit" class="btn-carbon btn-primary" style="width:100%;justify-content:center;padding:14px">
+                Sign in
+                <svg class="ibm-icon" aria-hidden="true" style="margin-left:8px;margin-right:0"><use href="#ibm-arrow-right"/></svg>
+            </button>
+        </form>
+
+        <div style="margin-top:20px;text-align:center;font-size:13px;color:var(--cds-text-secondary)">
+            Don't have an account? <a href="/Account/Register" style="color:#78a9ff">Create one</a>
+        </div>
+
+        <div style="margin-top:32px;padding-top:16px;border-top:1px solid #393939;font-size:11px;color:#525252;text-align:center">
+            OWASP ASVS Security Auditor v1.0 — Protected by IBM Carbon Design
+        </div>
+    </div>
+</div>
+<script src="~/js/app.js" asp-append-version="true"></script>
+</body>
+</html>

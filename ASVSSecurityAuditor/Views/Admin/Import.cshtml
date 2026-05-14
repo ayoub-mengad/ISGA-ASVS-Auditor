@@ -1,0 +1,134 @@
+@model ASVSSecurityAuditor.Models.ViewModels.ImportViewModel
+@{ ViewData["Title"] = "Import ASVS CSV"; }
+
+<div class="page-header">
+    <h1>Import ASVS CSV</h1>
+    <div class="breadcrumb"><a href="/Dashboard">Dashboard</a> / <a href="/Admin">Admin</a> / Import</div>
+</div>
+
+<div class="grid-2" style="gap:24px;align-items:start">
+    <!-- Upload Form -->
+    <div>
+        <div class="carbon-tile" style="border-color:#0f62fe">
+            <h3>Upload OWASP ASVS File</h3>
+            <p class="text-muted text-small mb-16">
+                Upload the official OWASP ASVS checklist file.
+                Both <strong style="color:#f4f4f4">.xlsx</strong> and
+                <strong style="color:#f4f4f4">.csv</strong> formats are supported.
+            </p>
+
+            <form method="post" action="/Admin/Import" enctype="multipart/form-data" id="import-form">
+                @Html.AntiForgeryToken()
+
+                <div class="file-upload-zone mb-16">
+                    <div class="upload-icon">
+                        <svg class="ibm-icon-48" aria-hidden="true" style="fill:var(--cds-text-placeholder)"><use href="#ibm-upload"/></svg>
+                    </div>
+                    <p>Drag &amp; drop your ASVS file here</p>
+                    <p class="text-small">Supports <strong>.xlsx</strong> and <strong>.csv</strong> — or click to browse</p>
+                    <div class="file-name-display text-small text-muted mt-8">No file selected</div>
+                    <input type="file" name="csvFile" accept=".xlsx,.csv" required style="display:none" />
+                </div>
+
+                <button type="submit" class="btn-carbon btn-primary" style="width:100%;justify-content:center">
+                    <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-upload"/></svg>
+                    Import Requirements
+                </button>
+            </form>
+        </div>
+
+        <div class="carbon-tile mt-16">
+            <h3>Supported File Formats</h3>
+
+            <div class="mb-16">
+                <div class="form-label" style="color:#78a9ff">XLSX (Recommended)</div>
+                <p class="text-small text-muted mb-8">
+                    The official OWASP ASVS Excel checklist template. Each sheet is one chapter
+                    (Architecture, Authentication, Session Management, …). Columns:
+                </p>
+                <div style="background:var(--cds-layer-02);padding:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;overflow-x:auto">
+                    Item | CWE | Level | Description | CWE | Status | Notes
+                </div>
+            </div>
+
+            <div>
+                <div class="form-label" style="color:#8d8d8d">CSV</div>
+                <p class="text-small text-muted mb-8">Flat CSV with these headers:</p>
+                <div style="background:var(--cds-layer-02);padding:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;overflow-x:auto">
+                    Chapter #, Chapter Name, Section #, Section Name, Req #, Requirement, L1, L2, L3, CWE, NIST
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import History -->
+    <div>
+        <div class="data-table-container">
+            <div class="data-table-toolbar">
+                <h2>Import History</h2>
+            </div>
+            @if (Model.ImportHistory.Any())
+            {
+                <table class="cds--data-table">
+                    <thead>
+                        <tr>
+                            <th>File</th>
+                            <th>Status</th>
+                            <th>Imported</th>
+                            <th>Failed</th>
+                            <th>Date</th>
+                            <th>By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in Model.ImportHistory)
+                        {
+                            var badge = f.Status switch {
+                                ASVSSecurityAuditor.Models.Entities.ImportStatus.Completed => "badge-success",
+                                ASVSSecurityAuditor.Models.Entities.ImportStatus.Failed => "badge-danger",
+                                ASVSSecurityAuditor.Models.Entities.ImportStatus.Processing => "badge-info",
+                                _ => "badge-neutral"
+                            };
+                            <tr>
+                                <td>
+                                    <div class="text-small text-mono">@f.OriginalFileName</div>
+                                    <div class="text-small text-muted">@(f.FileSizeBytes > 0 ? (f.FileSizeBytes / 1024) + " KB" : "")</div>
+                                </td>
+                                <td><span class="badge @badge">@f.Status</span></td>
+                                <td class="text-small risk-low">@f.RecordsImported</td>
+                                <td class="text-small @(f.RecordsFailed > 0 ? "risk-high" : "")">@f.RecordsFailed</td>
+                                <td class="text-small text-muted text-mono">@f.CreatedAt.ToString("MM-dd-yy HH:mm")</td>
+                                <td class="text-small">@(f.ImportedBy?.Email?.Split('@')[0] ?? "—")</td>
+                            </tr>
+                            @if (!string.IsNullOrEmpty(f.ErrorMessage))
+                            {
+                                <tr>
+                                    <td colspan="6" style="color:#fa4d56;font-size:11px;padding:4px 16px 8px">
+                                        Error: @f.ErrorMessage
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div style="padding:48px;text-align:center;color:var(--cds-text-secondary)">
+                    <svg class="empty-state-icon" aria-hidden="true" style="display:block;margin:0 auto 12px"><use href="#ibm-folder"/></svg>
+                    <p>No imports yet. Upload your first ASVS file.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('import-form')?.addEventListener('submit', function() {
+    const btn = this.querySelector('[type="submit"]');
+    btn.textContent = '⏳ Importing...';
+    btn.disabled = true;
+});
+</script>
+}

@@ -1,0 +1,178 @@
+@model ASVSSecurityAuditor.Models.DTOs.AssessmentDetailDto
+@using ASVSSecurityAuditor.Models.Entities
+@{ ViewData["Title"] = "Conduct: " + Model.Name; }
+
+@Html.AntiForgeryToken()
+
+<div class="page-header flex-between" style="margin-bottom:16px">
+    <div>
+        <h1 style="font-size:22px">@Model.Name</h1>
+        <div class="breadcrumb">
+            <a href="/Dashboard">Dashboard</a> / <a href="/Assessment">Assessments</a> / Conduct
+            &nbsp;|&nbsp;
+            <span class="badge @(Model.Status == AssessmentStatus.Completed ? "badge-success" : "badge-info")">@Model.Status</span>
+            &nbsp;|&nbsp;
+            <span class="text-small text-muted">Level @Model.TargetAsvsLevel</span>
+        </div>
+    </div>
+    <div class="flex gap-8">
+        <div class="flex-center gap-8">
+            <div class="text-muted text-small">Progress</div>
+            <div class="progress-bar-container" style="width:120px">
+                <div class="assessment-progress-bar progress-bar"
+                     style="width:@Model.CompletionPercentage.ToString("F0")%"></div>
+            </div>
+            <div class="text-small progress-value">@Model.CompletionPercentage.ToString("F0")%</div>
+        </div>
+        @if (Model.Status != AssessmentStatus.Completed)
+        {
+            <form method="post" action="/Assessment/Complete" style="margin:0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn-carbon btn-primary btn-sm"
+                        onclick="return confirm('Mark this assessment as complete?')">
+                    <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-checkmark"/></svg>Complete
+                </button>
+            </form>
+        }
+        <a href="/Assessment/Report/@Model.Id" class="btn-carbon btn-secondary btn-sm">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-chart-bar"/></svg>Report
+        </a>
+        <a href="/Report/ExportAssessmentPdf?assessmentId=@Model.Id" class="btn-carbon btn-secondary btn-sm">
+            <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-document-pdf"/></svg>PDF
+        </a>
+    </div>
+</div>
+
+<div class="assessment-layout">
+    <!-- Chapter Sidebar -->
+    <nav class="chapter-sidebar" aria-label="Chapters">
+        @foreach (var chapter in Model.ChapterResults)
+        {
+            var pct = chapter.TotalCount == 0 ? 0 : (double)(chapter.ValidCount + chapter.NotApplicableCount) / chapter.TotalCount * 100;
+            var isActive = ViewBag.ActiveChapterId == chapter.ChapterId;
+            <button class="chapter-sidebar-item @(isActive ? "active" : "")"
+                    onclick="showChapter(@chapter.ChapterId)" type="button">
+                <span>@chapter.ChapterNumber</span>
+                <span class="chapter-sidebar-badge">@chapter.ValidCount/@chapter.TotalCount</span>
+            </button>
+        }
+    </nav>
+
+    <!-- Assessment Body -->
+    <div class="assessment-body">
+        @foreach (var chapter in Model.ChapterResults)
+        {
+            var isVisible = ViewBag.ActiveChapterId == chapter.ChapterId || ViewBag.ActiveChapterId == null;
+            <div id="chapter-@chapter.ChapterId" class="chapter-section" style="display:@(isVisible ? "block" : "none")">
+                <div class="flex-between mb-16">
+                    <div>
+                        <h2 style="font-size:18px;font-weight:400;margin:0">
+                            @chapter.ChapterNumber: @chapter.ChapterName
+                        </h2>
+                        <div class="text-small text-muted mt-8">
+                            @chapter.ValidCount valid · @chapter.NotValidCount not valid ·
+                            @chapter.NotApplicableCount n/a · @chapter.PendingCount pending
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-small text-muted">Compliance</div>
+                        <div class="text-mono @(chapter.ComplianceRate >= 80 ? "risk-low" : chapter.ComplianceRate >= 60 ? "risk-medium" : "risk-high")" style="font-size:20px">
+                            @chapter.ComplianceRate.ToString("F0")%
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-table-container">
+                    <table class="cds--data-table" style="font-size:13px">
+                        <thead>
+                            <tr>
+                                <th style="width:90px">Req ID</th>
+                                <th>Requirement</th>
+                                <th style="width:60px">Lvl</th>
+                                <th style="width:280px">Status</th>
+                                <th style="width:200px">Notes</th>
+                                <th style="width:60px">AI</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var req in chapter.Requirements)
+                            {
+                                var selValid = req.Status == ComplianceStatus.Valid ? "selected-valid" : "";
+                                var selNv = req.Status == ComplianceStatus.NotValid ? "selected-notvalid" : "";
+                                var selNa = req.Status == ComplianceStatus.NotApplicable ? "selected-na" : "";
+                                var selPend = req.Status == ComplianceStatus.Pending ? "selected-pending" : "";
+                                <tr data-req-row="@req.RequirementId">
+                                    <td>
+                                        <a href="/Checklist/Detail/@req.RequirementCode"
+                                           class="text-mono" style="color:#78a9ff;font-size:11px;text-decoration:none">
+                                            @req.RequirementCode
+                                        </a>
+                                        <span class="status-dot status-indicator-dot @(req.Status == ComplianceStatus.Valid ? "green" : req.Status == ComplianceStatus.NotValid ? "red" : req.Status == ComplianceStatus.NotApplicable ? "gray" : "yellow")"
+                                              style="display:block;margin-top:4px;width:8px;height:8px;border-radius:50%"></span>
+                                    </td>
+                                    <td style="max-width:380px">
+                                        <div style="font-size:12px;line-height:1.5">
+                                            @(req.Description.Length > 160 ? req.Description[..160] + "…" : req.Description)
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(req.AsvsLevel == 1 ? "badge-info" : req.AsvsLevel == 2 ? "badge-warning" : "badge-danger")"
+                                              style="font-size:10px">L@req.AsvsLevel</span>
+                                    </td>
+                                    <td>
+                                        <div class="status-btn-group">
+                                            <button type="button" class="status-btn @selValid"
+                                                    data-assessment-id="@Model.Id"
+                                                    data-requirement-id="@req.RequirementId"
+                                                    data-status="Valid">
+                                                <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-checkmark"/></svg>Valid</button>
+                                            <button type="button" class="status-btn @selNv"
+                                                    data-assessment-id="@Model.Id"
+                                                    data-requirement-id="@req.RequirementId"
+                                                    data-status="NotValid">
+                                                <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-close"/></svg>Fail</button>
+                                            <button type="button" class="status-btn @selNa"
+                                                    data-assessment-id="@Model.Id"
+                                                    data-requirement-id="@req.RequirementId"
+                                                    data-status="NotApplicable">N/A</button>
+                                            <button type="button" class="status-btn @selPend"
+                                                    data-assessment-id="@Model.Id"
+                                                    data-requirement-id="@req.RequirementId"
+                                                    data-status="Pending">?</button>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control notes-input"
+                                               placeholder="Notes..." value="@req.Notes"
+                                               style="font-size:12px;padding:4px 8px" />
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-carbon btn-ghost btn-icon"
+                                                data-ai-explain="@req.RequirementCode"
+                                                title="Get AI explanation" aria-label="AI explanation">
+                                            <svg class="ibm-icon ibm-icon-16" aria-hidden="true"><use href="#ibm-bot"/></svg>
+                                        </button>
+                                        <div class="ai-panel d-none" data-ai-panel="@req.RequirementCode"
+                                             style="position:fixed;right:16px;bottom:16px;max-width:400px;z-index:9000;max-height:300px;overflow-y:auto"></div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function showChapter(chapterId) {
+    document.querySelectorAll('.chapter-section').forEach(s => s.style.display = 'none');
+    document.getElementById('chapter-' + chapterId).style.display = 'block';
+    document.querySelectorAll('.chapter-sidebar-item').forEach(b => b.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+}
+</script>
+}

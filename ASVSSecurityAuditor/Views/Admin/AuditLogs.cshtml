@@ -1,0 +1,58 @@
+@model List<ASVSSecurityAuditor.Models.Entities.AuditLog>
+@{ ViewData["Title"] = "Audit Logs"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>Audit Logs</h1>
+        <div class="breadcrumb"><a href="/Admin">Admin</a> / Audit — @ViewBag.TotalCount events</div>
+    </div>
+</div>
+
+<div class="data-table-container">
+    <table class="cds--data-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Entity ID</th>
+                <th>Details</th>
+                <th>User</th>
+                <th>IP Address</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Model)
+            {
+                var badge = log.Action switch {
+                    ASVSSecurityAuditor.Models.Entities.AuditAction.Create => "badge-success",
+                    ASVSSecurityAuditor.Models.Entities.AuditAction.Delete => "badge-danger",
+                    ASVSSecurityAuditor.Models.Entities.AuditAction.Import => "badge-info",
+                    ASVSSecurityAuditor.Models.Entities.AuditAction.Login => "badge-blue",
+                    _ => "badge-neutral"
+                };
+                <tr>
+                    <td class="text-mono text-small">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td><span class="badge @badge">@log.Action</span></td>
+                    <td class="text-small">@log.EntityType</td>
+                    <td class="text-small text-muted">@(log.EntityId?.ToString() ?? "—")</td>
+                    <td class="text-small" style="max-width:300px">
+                        @(log.Details?.Length > 80 ? log.Details[..80] + "…" : log.Details)
+                    </td>
+                    <td class="text-small">@(log.User?.Email ?? "System")</td>
+                    <td class="text-small text-muted text-mono">@(log.IpAddress ?? "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if ((int)ViewBag.TotalPages > 1)
+{
+    <div class="pagination mt-16">
+        @for (var i = 1; i <= (int)ViewBag.TotalPages; i++)
+        {
+            <a class="page-btn @(i == (int)ViewBag.CurrentPage ? "active" : "")" href="?page=@i">@i</a>
+        }
+    </div>
+}

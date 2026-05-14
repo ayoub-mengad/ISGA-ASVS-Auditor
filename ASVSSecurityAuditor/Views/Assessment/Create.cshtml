@@ -1,0 +1,58 @@
+@model ASVSSecurityAuditor.Models.DTOs.CreateAssessmentDto
+@{ ViewData["Title"] = "New Assessment"; }
+
+<div class="page-header">
+    <h1>New Security Assessment</h1>
+    <div class="breadcrumb"><a href="/Dashboard">Dashboard</a> / <a href="/Assessment">Assessments</a> / New</div>
+</div>
+
+<div class="carbon-tile" style="max-width:640px">
+    <form asp-controller="Assessment" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="form-group">
+            <label class="form-label" asp-for="Name">Assessment Name *</label>
+            <input class="form-control" asp-for="Name" placeholder="e.g., Q2 2025 Web App Security Review" required />
+            <span asp-validation-for="Name" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" asp-for="Description">Description</label>
+            <textarea class="form-control" asp-for="Description" rows="3"
+                      placeholder="Describe the scope and objectives of this assessment..."></textarea>
+        </div>
+
+        <div class="grid-2">
+            <div class="form-group">
+                <label class="form-label" asp-for="OrganizationName">Organization</label>
+                <input class="form-control" asp-for="OrganizationName" placeholder="Acme Corp" />
+            </div>
+            <div class="form-group">
+                <label class="form-label" asp-for="ApplicationName">Application Name</label>
+                <input class="form-control" asp-for="ApplicationName" placeholder="Customer Portal" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" asp-for="TargetAsvsLevel">Target ASVS Level *</label>
+            <select class="form-control" asp-for="TargetAsvsLevel">
+                <option value="1">Level 1 — Opportunistic (Minimum baseline)</option>
+                <option value="2">Level 2 — Standard (Most applications)</option>
+                <option value="3">Level 3 — Advanced (Critical / High-assurance)</option>
+            </select>
+            <div class="text-muted text-small mt-8">
+                <strong>L1</strong>: Basic security for low-risk apps.
+                <strong>L2</strong>: Standard security for most business applications.
+                <strong>L3</strong>: Advanced for healthcare, finance, government.
+            </div>
+        </div>
+
+        <div class="flex gap-8 mt-24">
+            <button type="submit" class="btn-carbon btn-primary">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-arrow-right"/></svg>
+                Create &amp; Start Assessment
+            </button>
+            <a href="/Assessment" class="btn-carbon btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>

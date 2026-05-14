@@ -1,0 +1,132 @@
+@model ASVSSecurityAuditor.Models.ViewModels.AdminDashboardViewModel
+@{ ViewData["Title"] = "Admin Dashboard"; }
+
+<div class="page-header flex-between">
+    <div>
+        <h1>Administration</h1>
+        <div class="breadcrumb">System management and configuration</div>
+    </div>
+</div>
+
+<!-- Admin KPI Grid -->
+<div class="kpi-grid mb-24">
+    <div class="kpi-card">
+        <div class="kpi-label">ASVS Requirements</div>
+        <div class="kpi-value">@Model.TotalRequirements.ToString("N0")</div>
+        <div class="kpi-unit">@Model.TotalChapters chapters</div>
+        <a href="/Admin/Requirements" class="btn-carbon btn-ghost btn-sm mt-8">Manage →</a>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total Users</div>
+        <div class="kpi-value">@Model.TotalUsers.ToString("N0")</div>
+        <a href="/Admin/Users" class="btn-carbon btn-ghost btn-sm mt-8">Manage →</a>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Assessments</div>
+        <div class="kpi-value">@Model.TotalAssessments.ToString("N0")</div>
+        <a href="/Assessment" class="btn-carbon btn-ghost btn-sm mt-8">View all →</a>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">CSV Imports</div>
+        <div class="kpi-value">@Model.TotalImports.ToString("N0")</div>
+        <a href="/Admin/Import" class="btn-carbon btn-ghost btn-sm mt-8">Import →</a>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="grid-4 mb-24" style="gap:1px;background:var(--cds-border-subtle-01)">
+    @{
+        var actions = new (string href, string iconId, string title, string desc)[] {
+            ("/Admin/Import",        "ibm-upload",     "Import File",          "Import OWASP ASVS requirements from CSV or XLSX"),
+            ("/Admin/Requirements",  "ibm-data-table", "Manage Requirements",  "View and manage ASVS requirements"),
+            ("/Admin/Users",         "ibm-group",      "User Management",      "Manage user accounts and roles"),
+            ("/Admin/AuditLogs",     "ibm-audit",      "Audit Logs",           "View system activity and audit trail")
+        };
+    }
+    @foreach (var (href, iconId, title, desc) in actions)
+    {
+        <a href="@href" style="background:var(--cds-layer-01);padding:20px;text-decoration:none;display:block;transition:background 0.1s">
+            <svg class="ibm-icon-32" style="fill:var(--cds-link-primary);margin-bottom:8px;display:block" aria-hidden="true">
+                <use href="#@iconId"/>
+            </svg>
+            <div style="font-size:14px;font-weight:400;color:var(--cds-text-primary);margin-bottom:4px">@title</div>
+            <div class="text-small text-muted">@desc</div>
+        </a>
+    }
+</div>
+
+<div class="grid-2" style="gap:16px">
+    <!-- Recent Imports -->
+    <div class="data-table-container">
+        <div class="data-table-toolbar">
+            <h2>Recent Imports</h2>
+            <a href="/Admin/Import" class="btn-carbon btn-ghost btn-sm">View all →</a>
+        </div>
+        @if (Model.RecentImports.Any())
+        {
+            <table class="cds--data-table">
+                <thead>
+                    <tr><th>File</th><th>Status</th><th>Records</th><th>Date</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model.RecentImports)
+                    {
+                        var badge = f.Status switch {
+                            ASVSSecurityAuditor.Models.Entities.ImportStatus.Completed => "badge-success",
+                            ASVSSecurityAuditor.Models.Entities.ImportStatus.Failed => "badge-danger",
+                            ASVSSecurityAuditor.Models.Entities.ImportStatus.Processing => "badge-info",
+                            _ => "badge-neutral"
+                        };
+                        <tr>
+                            <td class="text-small text-mono">@f.OriginalFileName</td>
+                            <td><span class="badge @badge">@f.Status</span></td>
+                            <td class="text-small">@f.RecordsImported</td>
+                            <td class="text-small text-muted text-mono">@f.CreatedAt.ToString("MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div style="padding:32px;text-align:center;color:var(--cds-text-secondary)">No imports yet.</div>
+        }
+    </div>
+
+    <!-- Recent Audit Logs -->
+    <div class="data-table-container">
+        <div class="data-table-toolbar">
+            <h2>Recent Activity</h2>
+            <a href="/Admin/AuditLogs" class="btn-carbon btn-ghost btn-sm">View all →</a>
+        </div>
+        @if (Model.RecentLogs.Any())
+        {
+            <table class="cds--data-table">
+                <thead>
+                    <tr><th>Action</th><th>Entity</th><th>User</th><th>Time</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.RecentLogs)
+                    {
+                        var badge = log.Action switch {
+                            ASVSSecurityAuditor.Models.Entities.AuditAction.Create => "badge-success",
+                            ASVSSecurityAuditor.Models.Entities.AuditAction.Delete => "badge-danger",
+                            ASVSSecurityAuditor.Models.Entities.AuditAction.Import => "badge-info",
+                            _ => "badge-neutral"
+                        };
+                        <tr>
+                            <td><span class="badge @badge">@log.Action</span></td>
+                            <td class="text-small">@log.EntityType</td>
+                            <td class="text-small">@(log.User?.Email?.Split('@')[0] ?? "System")</td>
+                            <td class="text-small text-muted text-mono">@log.CreatedAt.ToString("HH:mm:ss")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div style="padding:32px;text-align:center;color:var(--cds-text-secondary)">No activity logged.</div>
+        }
+    </div>
+</div>

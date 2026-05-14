@@ -1,0 +1,181 @@
+@model ASVSSecurityAuditor.Models.DTOs.ComplianceReportDto
+@{ ViewData["Title"] = "Report — " + Model.AssessmentName; }
+
+<!-- Report Header -->
+<div class="report-header-bar">
+    <div class="flex-between flex-wrap" style="gap:16px">
+        <div>
+            <div style="font-size:12px;opacity:0.7;text-transform:uppercase;letter-spacing:0.32px;margin-bottom:8px">
+                ASVS Security Assessment Report
+            </div>
+            <h1>@Model.AssessmentName</h1>
+            <div class="report-meta">
+                @if (!string.IsNullOrEmpty(Model.OrganizationName)) { <span>@Model.OrganizationName · </span> }
+                @if (!string.IsNullOrEmpty(Model.ApplicationName)) { <span>@Model.ApplicationName · </span> }
+                <span>Level @Model.TargetAsvsLevel · Generated @Model.GeneratedAt.ToString("MMM dd, yyyy HH:mm") UTC</span>
+            </div>
+        </div>
+        <div class="flex gap-8 flex-wrap">
+            <a href="/Report/ExportAssessmentPdf?assessmentId=@Model.AssessmentId" class="btn-carbon btn-secondary" style="color:#fff;border-color:#fff">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-document-pdf"/></svg>Full Report PDF
+            </a>
+            <a href="/Report/ExportExecutiveSummaryPdf?assessmentId=@Model.AssessmentId" class="btn-carbon btn-secondary" style="color:#fff;border-color:#fff">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-export"/></svg>Executive Summary PDF
+            </a>
+            <a href="/Assessment/Conduct/@Model.AssessmentId" class="btn-carbon btn-secondary" style="color:#fff;border-color:#fff">
+                <svg class="ibm-icon" aria-hidden="true"><use href="#ibm-arrow-left"/></svg>Edit Assessment
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Security Score + KPIs -->
+<div class="flex gap-16 mb-24 flex-wrap">
+    <div class="score-circle @(Model.SecurityScore >= 80 ? "high" : Model.SecurityScore >= 60 ? "medium" : "low")">
+        <span>@Model.SecurityScore</span>
+        <span class="score-circle-label">/100</span>
+    </div>
+    <div class="kpi-grid" style="flex:1;grid-template-columns:repeat(4,1fr)">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Requirements</div>
+            <div class="kpi-value">@Model.TotalRequirements</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label risk-low">Valid</div>
+            <div class="kpi-value risk-low">@Model.ValidCount</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label risk-high">Not Valid</div>
+            <div class="kpi-value risk-high">@Model.NotValidCount</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Pending</div>
+            <div class="kpi-value">@Model.PendingCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2 mb-24" style="gap:16px">
+    <div class="carbon-tile">
+        <div class="form-label">Compliance Rate</div>
+        <div style="font-size:36px;font-weight:300;@(Model.OverallComplianceRate >= 80 ? "color:#24a148" : Model.OverallComplianceRate >= 60 ? "color:#f1c21b" : "color:#fa4d56")">
+            @Model.OverallComplianceRate.ToString("F1")%
+        </div>
+        <div class="progress-bar-container mt-8">
+            <div class="progress-bar @(Model.OverallComplianceRate >= 80 ? "success" : Model.OverallComplianceRate >= 60 ? "warning" : "danger")"
+                 style="width:@Model.OverallComplianceRate.ToString("F0")%"></div>
+        </div>
+    </div>
+    <div class="carbon-tile">
+        <div class="grid-2">
+            <div>
+                <div class="form-label">Maturity Level</div>
+                <div style="font-size:18px;font-weight:400">@Model.MaturityLevel</div>
+            </div>
+            <div>
+                <div class="form-label">Risk Rating</div>
+                <div style="font-size:18px" class="@(Model.RiskRating == "Low" ? "risk-low" : Model.RiskRating == "Medium" ? "risk-medium" : "risk-critical")">
+                    @Model.RiskRating
+                </div>
+            </div>
+            <div>
+                <div class="form-label">N/A Requirements</div>
+                <div>@Model.NotApplicableCount</div>
+            </div>
+            <div>
+                <div class="form-label">Reviewed By</div>
+                <div class="text-small">@Model.GeneratedByName</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chapter-by-chapter Analysis -->
+<div class="data-table-container mb-24">
+    <div class="data-table-toolbar">
+        <h2>Chapter-by-Chapter Analysis</h2>
+    </div>
+    <table class="cds--data-table">
+        <thead>
+            <tr>
+                <th>Chapter</th>
+                <th>Name</th>
+                <th>Valid</th>
+                <th>Not Valid</th>
+                <th>N/A</th>
+                <th>Pending</th>
+                <th>Compliance</th>
+                <th>Risk Level</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ch in Model.ChapterReports)
+            {
+                <tr>
+                    <td class="text-mono text-small">@ch.ChapterNumber</td>
+                    <td>@ch.ChapterName</td>
+                    <td class="risk-low">@ch.ValidCount</td>
+                    <td class="risk-high">@ch.NotValidCount</td>
+                    <td class="text-muted">@ch.NotApplicableCount</td>
+                    <td>@ch.PendingCount</td>
+                    <td>
+                        <div class="flex-center gap-8">
+                            <div class="progress-bar-container" style="width:60px">
+                                <div class="progress-bar @(ch.ComplianceRate >= 80 ? "success" : ch.ComplianceRate >= 60 ? "warning" : "danger")"
+                                     style="width:@ch.ComplianceRate.ToString("F0")%"></div>
+                            </div>
+                            <span class="text-small text-mono">@ch.ComplianceRate.ToString("F0")%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge @(ch.RiskLevel == "Low" ? "badge-success" : ch.RiskLevel == "Medium" ? "badge-warning" : "badge-danger")">
+                            @ch.RiskLevel
+                        </span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Weak Areas -->
+@if (Model.WeakAreas.Any())
+{
+    <div class="carbon-tile mb-24" style="border-color:#da1e28">
+        <h3 style="color:#fa4d56;display:flex;align-items:center;gap:8px">
+            <svg class="ibm-icon-20" aria-hidden="true" style="fill:#fa4d56"><use href="#ibm-warning-alt"/></svg>
+            Weak Security Areas
+        </h3>
+        <div class="grid-3" style="gap:12px;margin-top:12px">
+            @foreach (var area in Model.WeakAreas)
+            {
+                <div class="carbon-tile" style="border-color:@(area.Severity == "Critical" ? "#da1e28" : "#f1c21b");padding:12px">
+                    <div class="flex-between mb-8">
+                        <span class="text-mono text-small">@area.ChapterNumber</span>
+                        <span class="badge @(area.Severity == "Critical" ? "badge-danger" : "badge-warning")">@area.Severity</span>
+                    </div>
+                    <div style="font-size:13px;margin-bottom:8px">@area.ChapterName</div>
+                    <div class="text-small text-muted">@area.FailedCount failed requirements</div>
+                    <div class="progress-bar-container mt-8">
+                        <div class="progress-bar danger" style="width:@area.ComplianceRate.ToString("F0")%"></div>
+                    </div>
+                    <div class="text-small mt-4 risk-high">@area.ComplianceRate.ToString("F0")% compliant</div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Recommendations -->
+@if (Model.Recommendations.Any())
+{
+    <div class="carbon-tile">
+        <h3>Recommendations</h3>
+        <ul style="margin:12px 0 0;padding-left:20px">
+            @foreach (var rec in Model.Recommendations)
+            {
+                <li style="margin-bottom:8px;font-size:14px;line-height:1.6">@rec</li>
+            }
+        </ul>
+    </div>
+}
